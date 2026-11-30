@@ -1,128 +1,84 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical
-// clearing; the renderer scales it to the window, so no rule below depends on screen size.
+// Wildhollow tuning: every number that shapes how the game feels lives here,
+// so balance can be adjusted in one place without touching the logic.
+export const CONFIG = {
+  // World
+  WORLD_W: 2200,
+  WORLD_H: 1600,
+  SEED_DEFAULT: 1,
 
-export const FIELD = { width: 1280, height: 720 };
+  // Clock: one day is 120 game-seconds; a game-second lasts 1 / TIME_SCALE real
+  // seconds, so a day is 80 real seconds and five days take about seven minutes.
+  DAY_LENGTH: 120,
+  NIGHT_START: 75,
+  TIME_SCALE: 1.5,
+  DAYS_TO_WIN: 5,
+  DAY_START_TIME: 10,
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
+  // Player
+  PLAYER_SPEED: 178,
+  PLAYER_RADIUS: 16,
 
-/** One full day: 75 s of daylight, 45 s of night. Survive 5 days to win the game. */
-export const DAY_LENGTH = 120;
-export const DAY_FRACTION = 0.625;
-export const DAYS_TO_WIN = 5;
+  // Axe
+  AXE_RANGE: 80,
+  AXE_ARC: 1.25,
+  AXE_DAMAGE: 1,
+  AXE_COOLDOWN: 0.45,
 
-export const PLAYER = {
-  radius: 16,
-  speed: 250,
-  swingReach: 62,
-  swingArc: 1.9,
-  swingTime: 0.32,
-  invulnerable: 1.2,
-  gatherTime: 0.55,
+  // Wolves
+  WOLF_HP: 2,
+  WOLF_SPEED: 148,
+  WOLF_DAMAGE: 7,
+  WOLF_BITE_RANGE: 38,
+  WOLF_BITE_COOLDOWN: 1.15,
+
+  // Gathering
+  GATHER_TIME: 0.35,
+  GATHER_RANGE: 72,
+
+  // Vitals
+  HEALTH_MAX: 100,
+  HUNGER_MAX: 100,
+  HUNGER_DRAIN: 0.5, // per game-second; halved beside a campfire
+  STARVE_DAMAGE: 2.2, // health per game-second while hungry at zero
+  WELL_FED_REGEN: 0.9, // health per game-second while hunger is high
+  WELL_FED_ABOVE: 70,
+
+  // Building
+  CAMPFIRE_COST: { wood: 3, stone: 2 },
+  CAMPFIRE_LIGHT: 265,
+  TRAP_COST: { wood: 3 },
+  TRAP_HITS: 2,
+  TRAP_RADIUS: 28,
+
+  // Food values (hunger restored)
+  FOOD: { berry: 22, mushroom: 14, meat: 40 },
+
+  // Scoring
+  SCORE_GATHER: 10,
+  SCORE_BUILD: 25,
+  SCORE_WOLF: 50,
+  SCORE_DAY: 100,
+
+  // Night spawns: first night brings 2 wolves, one more each night, capped at 6.
+  WOLVES_FIRST_NIGHT: 2,
+  WOLVES_PER_NIGHT: 1,
+  WOLVES_MAX_NIGHT: 6,
+  WOLF_SPAWN_INTERVAL: 9,
 };
 
-export const VITALS = {
-  maxHealth: 100,
-  maxHunger: 100,
-  hungerDrainPerSecond: 0.55,
-  starveDamagePerSecond: 3,
-  regenPerSecond: 1.5,
-  regenHungerAbove: 60,
-  berryHunger: 22,
-  meatHunger: 38,
-  meatHealth: 6,
-  wolfBiteDamage: 14,
-  spikeDamage: 1,
+// What each resource yields when gathered, and how many gathers it holds.
+export const RESOURCE_DEFS = {
+  tree: { yield: 'wood', amount: 3, label: 'Wood' },
+  rock: { yield: 'stone', amount: 3, label: 'Stone' },
+  bush: { yield: 'berry', amount: 3, label: 'Berries' },
+  mushroom: { yield: 'mushroom', amount: 2, label: 'Mushrooms' },
 };
 
-export const COST = {
-  campfire: { wood: 3, stone: 2 },
-  spikes: { wood: 3 },
+// How many of each resource the hollow holds.
+export const RESOURCE_COUNTS = { tree: 26, rock: 14, bush: 16, mushroom: 12 };
+
+// Buildable structures and what they cost.
+export const BUILD_DEFS = {
+  campfire: { cost: CONFIG.CAMPFIRE_COST, label: 'Campfire', key: '1' },
+  trap: { cost: CONFIG.TRAP_COST, label: 'Spike trap', key: '2' },
 };
-
-export const BUILD = {
-  campfireLightRadius: 170,
-  campfireSafeRadius: 150,
-  spikesRadius: 26,
-  placeMinDistance: 70,
-};
-
-export const WOLF = {
-  radius: 15,
-  speed: 165,
-  nightSpeed: 195,
-  hp: 2,
-  biteCooldown: 0.9,
-  spawnInterval: 7,
-  maxAlive: 6,
-  meatDrop: 1,
-};
-
-export const RESOURCE = {
-  treeWood: 3,
-  rockStone: 3,
-  bushBerries: 3,
-  mushroomFood: 2,
-  respawnSeconds: 45,
-};
-
-export const WORLD_SEED = {
-  trees: 9,
-  rocks: 6,
-  bushes: 7,
-  mushrooms: 5,
-  flowers: 46,
-  grassTufts: 90,
-  pebbles: 34,
-};
-
-export const PALETTE = {
-  backdrop: '#141a12',
-  grassA: '#4a7a3d',
-  grassB: '#557f43',
-  grassC: '#3f6d36',
-  dirt: '#8a6b48',
-  dirtDark: '#75593c',
-  treeDark: '#2c5a2e',
-  treeMid: '#3f7a37',
-  treeLight: '#5d9c4a',
-  trunk: '#6b4a2f',
-  rock: '#8d8d94',
-  rockDark: '#6e6e75',
-  berryBush: '#2f6b2f',
-  berry: '#d8443c',
-  mushroomCap: '#c9563c',
-  mushroomStem: '#e8dcc4',
-  flowerA: '#e8a2c0',
-  flowerB: '#f2d06b',
-  flowerC: '#b9a7e8',
-  playerCloak: '#c98f3d',
-  playerCloakDark: '#a06f2a',
-  playerSkin: '#e8c39a',
-  playerHood: '#7a5a34',
-  wolfBody: '#3a3f4a',
-  wolfDark: '#262a33',
-  wolfEye: '#ff5a3c',
-  fireCore: '#ffd23e',
-  fireMid: '#ff8a2a',
-  fireEdge: '#e5532a',
-  spikeWood: '#a9804e',
-  panel: '#20291c',
-  panelEdge: '#4a5a3d',
-  text: '#f2ead8',
-  muted: '#b9b39a',
-  health: '#e5534b',
-  healthBack: '#3a2020',
-  hunger: '#f2a93b',
-  hungerBack: '#3a2c14',
-  daySky: '#ffd98a',
-  nightSky: '#1a2340',
-  moon: '#f2ead8',
-  danger: '#ff5a3c',
-  ok: '#7fc95e',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best survival time is kept between visits (this browser only). */
-export const BEST_KEY = 'wildhollow.bestDays';

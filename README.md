@@ -1,45 +1,69 @@
-[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
-[![rank](https://make.fun/badge/best-survival-game-20261130-2200/xtawa/wildhollow/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
-[![reward](https://make.fun/badge/best-survival-game-20261130-2200/xtawa/wildhollow/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/c/best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/xtawa/wildhollow/rank.svg)](https://make.fun/c/best-survival-game-20261130-2200/leaderboard)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/xtawa/wildhollow/reward.svg)](https://make.fun/c/best-survival-game-20261130-2200)
 
 # Wildhollow
 
-A top-down survival game for make.fun's `best-survival-game-20261130-2200` bounty.
-You are a wanderer who wakes in a forest hollow with an axe and a lantern. Gather
-wood, stone and berries by daylight, build a campfire (its light keeps the
-shade-wolves away) and spike traps, eat to keep hunger up, and survive 5 days
-to win. At night the shade-wolves come out to hunt.
+A top-down 2D survival game that runs entirely offline in a desktop browser.
+You are a wanderer who wakes in a forest hollow carrying an axe and a lantern.
+Survive **five full days** to win — gather by daylight, build by the fire, and
+do not let the shade-wolves find you in the dark.
 
-## Play
+All art is drawn in code and all sound is synthesized with WebAudio: no image
+or audio files, no network requests, no build step.
 
-Serve `game/` with any static server (`node serve.ts`, then open
-http://localhost:8080) and play in desktop Chrome. No network requests; every
-file the game loads sits under `game/`.
+## How to play
 
-- **WASD / arrows** — move
-- **E** — gather (chop a tree, mine a rock, pick berries or mushrooms)
-- **Click or Space** — swing the axe (hurt wolves, chop)
-- **F** — eat a berry or meat
-- **1** — campfire (3 wood + 2 stone), **2** — spikes (3 wood), click to place
-- **P** — pause
+Serve the game and open it in desktop Chrome:
 
-Health drains when hunger hits zero and regenerates while you are well fed.
-Wolves drop meat when slain. Resources grow back after a while. Your best
-survival (days) is kept in the browser.
+```sh
+node serve.ts
+# game/ is on http://localhost:8080
+```
+
+| Key | Action |
+| --- | --- |
+| WASD / arrow keys | Move |
+| E | Gather, swing the axe, or build where you stand — in context |
+| F | Eat the best food on hand (meat, then berries, then mushrooms) |
+| 1 | Campfire (3 wood + 2 stone) — its circle of light keeps wolves away |
+| 2 | Spike trap (3 wood) — wounds wolves that step on it |
+| Click | Swing the axe toward the click, or place the selected build |
+| P | Pause |
+| Space | Start / play again |
+
+## Surviving the hollow
+
+- **Daylight is for gathering.** Trees yield wood, rocks yield stone, bushes
+  yield berries, mushrooms yield food. Stand close and press E; gathering
+  takes a brief effort.
+- **Hunger drains steadily.** Berries and mushrooms are light food; wolf meat
+  is hearty. Starving drains health, and a full belly slowly mends it.
+- **Night belongs to the shade-wolves.** They spawn at the dark edges and hunt
+  you. Your axe can hurt and kill one up close — a slain wolf drops meat.
+- **Fire is safety.** A campfire's light holds the wolves at its edge, and
+  hunger drains half as fast beside it. Spike traps wound wolves that step
+  on them.
+- **Win** by living through all five days. The win screen shows your score,
+  days survived, resources gathered, and wolves slain.
+
+The world is deterministic from a fixed seed, so the same seed always grows
+the same hollow.
 
 ## Screenshots
 
-`?shot=day|gather|night|win|title` (with `&seed=N`) stages that scene for a
-screenshot instead of running the loop, and sets `window.__shotReady`.
+The four screenshots in `screenshots-b64/` are real renders of this game,
+taken headlessly at 1280×720 from `?shot=day`, `?shot=gather`, `?shot=night`
+and `?shot=win` with seed 1 (see `shots.json`).
 
-## Files
+## Layout
 
-- `game/src/config.js` — tuning numbers and the palette
-- `game/src/random.js` — the seeded random generator
-- `game/src/input.js` — keyboard and mouse input
-- `game/src/world.js` — the rules: resources, builds, wolves, day/night, vitals
-- `game/src/render.js` — canvas drawing, lighting and the HUD
-- `game/src/audio.js` — synthesised WebAudio sounds
-- `game/src/shots.js` — the staged screenshot scenes
-- `game/src/main.js` — boot, the fixed-step loop and the screens
-- `main.ts` — hands the game in with the vendored make.fun dossier library
+- `game/` — the playable game: `index.html` plus `src/` modules
+  (`config.js` tuning, `random.js` seeded RNG, `world.js` state and rules,
+  `render.js` canvas art and HUD, `input.js` keyboard and mouse,
+  `audio.js` synthesized sound, `shots.js` screenshot scenes,
+  `main.js` the loop and entrypoint)
+- `main.ts` — hands the entry in: copies `game/`, decodes the screenshots,
+  writes `dossier.json`
+- `serve.ts` — a tiny static server for local play
+- `vendor/makefun-game.ts` — the kit's dossier library, unchanged

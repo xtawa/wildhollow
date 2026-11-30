@@ -1,96 +1,81 @@
-// The screenshot scenes behind ?shot=day|gather|night|win|title. Each one sets a scene up
-// through the game's own rules (its clock, its inventory, its builds, its wolves), so the frame
-// is what a real game looks like at that moment and the same seed always gives the same frame.
-import { FIELD } from './config.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
+// Screenshot scenes for Wildhollow: deterministic setups the page builds from
+// a URL like ?shot=night&seed=1, then freezes, so a headless browser can take
+// a still of the game itself. Each scene is a real game state, not a mock-up.
+import { CONFIG as C } from './config.js';
+import { giveInventory, movePlayer, nearestResource, spawnWolfAt } from './world.js';
 
-function findResource(state, kind) {
-  for (const resource of state.resources) {
-    if (resource.kind === kind) return resource;
-  }
-  return null;
-}
+export const SHOT_NAMES = ['day', 'gather', 'night', 'win'];
 
-/** Mid-morning on day 1: the wanderer chopping beside a new campfire, a wolf watching. */
-function stageDay(world) {
-  world.reset();
-  world.setClock(1, 34);
-  world.setVitals(86, 74);
-  world.giveInventory({ wood: 6, stone: 4, berry: 3, meat: 1 });
-  world.setTallies(9, 0);
-  const tree = findResource(world.state, 'tree');
-  const fireX = 780;
-  const fireY = 300;
-  world.placeBuildFree('campfire', fireX, fireY);
-  world.movePlayer(560, 430, tree ? Math.atan2(tree.y - 430, tree.x - 560) : -0.6);
-  if (tree) world.setSwing(Math.atan2(tree.y - 430, tree.x - 560), 0.22);
-  world.spawnWolfAt(1010, 170);
-  world.addToast('Campfire built — its light keeps wolves away');
-  return { screen: SCREEN_PLAY, best: 2 };
-}
-
-/** Day 2, gathering: mid-swing at a tree, a picked-clean bush behind, a full pack. */
-function stageGather(world) {
-  world.reset();
-  world.setClock(2, 16);
-  world.setVitals(100, 88);
-  world.giveInventory({ wood: 8, stone: 5, berry: 4, meat: 0 });
-  world.setTallies(17, 1);
-  const tree = findResource(world.state, 'tree');
-  const bush = findResource(world.state, 'bush');
-  if (bush) bush.amount = 0;
+// Put the player beside a tree and a campfire so the frame reads at a glance:
+// the wanderer, something gathered, something built, and the hollow around them.
+function stagePlayerNearTree(state) {
+  const tree = nearestResource(state, 'tree', C.WORLD_W / 2, C.WORLD_H / 2, 900);
   if (tree) {
-    world.movePlayer(tree.x - 52, tree.y + 40, Math.atan2(tree.y - (tree.y + 40), tree.x - (tree.x - 52)));
-    world.setSwing(Math.atan2(tree.y - (tree.y + 40), tree.x - (tree.x - 52)), 0.18);
+    movePlayer(state, tree.x + 58, tree.y + 44);
+    state.builds.push({ kind: 'campfire', x: tree.x - 70, y: tree.y + 90, hits: 0, flame: 0.6 });
+  } else {
+    movePlayer(state, C.WORLD_W / 2, C.WORLD_H / 2);
+    state.builds.push({ kind: 'campfire', x: C.WORLD_W / 2 + 90, y: C.WORLD_H / 2 + 60, hits: 0, flame: 0.6 });
   }
-  world.addToast('+1 wood');
-  return { screen: SCREEN_PLAY, best: 2 };
+  state.builds.push({ kind: 'trap', x: state.player.x + 120, y: state.player.y - 40, hits: 2, flame: 0 });
+  giveInventory(state, { wood: 6, stone: 4, berry: 3, mushroom: 2, meat: 1 });
+  state.gathered = 14;
+  state.builtCount = 2;
+  state.score = 14 * C.SCORE_GATHER + 2 * C.SCORE_BUILD + C.SCORE_DAY;
 }
 
-/** Night on day 2: the campfire's light, spikes set, three wolves circling the edge. */
-function stageNight(world) {
-  world.reset();
-  world.setClock(2, 100);
-  world.setVitals(64, 45);
-  world.giveInventory({ wood: 2, stone: 1, berry: 1, meat: 2 });
-  world.setTallies(24, 3);
-  world.placeBuildFree('campfire', 700, 360);
-  world.placeBuildFree('spikes', 500, 500);
-  world.placeBuildFree('spikes', 860, 500);
-  world.movePlayer(640, 420, -0.9);
-  world.spawnWolfAt(560, 250);
-  world.spawnWolfAt(880, 260);
-  world.spawnWolfAt(960, 470);
-  world.addToast('Night falls — the shade-wolves are out');
-  return { screen: SCREEN_PLAY, best: 2 };
+export function setupShotScene(state, name) {
+  state.screen = 'play';
+  state.time = 12.34; // fixed, so fire and sway look the same every render
+  if (name === 'day') {
+    state.day = 2;
+    state.timeInDay = 32;
+    stagePlayerNearTree(state);
+  } else if (name === 'gather') {
+    state.day = 1;
+    state.timeInDay = 28;
+    const tree = nearestResource(state, 'tree', C.WORLD_W / 2, C.WORLD_H / 2, 900);
+    if (tree) {
+      movePlayer(state, tree.x + 46, tree.y + 30);
+      state.player.gatherTarget = tree;
+      state.player.gatherT = C.GATHER_TIME * 0.55; // mid-gather, ring half full
+      state.player.swingT = 0;
+    }
+    state.builds.push({ kind: 'campfire', x: state.player.x - 130, y: state.player.y + 110, hits: 0, flame: 1.2 });
+    giveInventory(state, { wood: 2, stone: 1, berry: 1 });
+    state.gathered = 3;
+    state.score = 3 * C.SCORE_GATHER;
+  } else if (name === 'night') {
+    state.day = 2;
+    state.timeInDay = 92;
+    stagePlayerNearTree(state);
+    state.wolvesSlain = 1;
+    state.score += C.SCORE_WOLF;
+    // Three shade-wolves, close enough to read: one closing in, two at the
+    // edge of the firelight.
+    spawnWolfAt(state, state.player.x + 250, state.player.y - 80);
+    spawnWolfAt(state, state.player.x - 320, state.player.y + 140);
+    spawnWolfAt(state, state.player.x + 400, state.player.y + 200);
+    for (const w of state.wolves) w.biteT = 1;
+  } else if (name === 'win') {
+    state.day = 5;
+    state.timeInDay = 8;
+    stagePlayerNearTree(state);
+    state.wolvesSlain = 4;
+    state.gathered = 31;
+    state.score = 31 * C.SCORE_GATHER + 4 * C.SCORE_WOLF + 2 * C.SCORE_BUILD + 4 * C.SCORE_DAY;
+    state.winStats = {
+      score: state.score,
+      days: C.DAYS_TO_WIN,
+      gathered: state.gathered,
+      wolvesSlain: state.wolvesSlain,
+      built: state.builtCount,
+    };
+    state.screen = 'win';
+  } else {
+    throw new Error(`unknown shot scene: ${name}`);
+  }
+  // Centre the camera on the player for the still.
+  state.camera.x = Math.max(0, Math.min(C.WORLD_W - state.view.w, state.player.x - state.view.w / 2));
+  state.camera.y = Math.max(0, Math.min(C.WORLD_H - state.view.h, state.player.y - state.view.h / 2));
 }
-
-/** Dawn on day 6: five days survived, the win panel. */
-function stageWin(world) {
-  world.reset();
-  world.setClock(6, 6);
-  world.setVitals(78, 61);
-  world.giveInventory({ wood: 5, stone: 3, berry: 2, meat: 3 });
-  world.setTallies(42, 7);
-  world.placeBuildFree('campfire', 700, 360);
-  world.movePlayer(600, 430, -1.2);
-  return { screen: SCREEN_WIN, best: 5 };
-}
-
-/**
- * Set `world` to the named scene (day, gather, night, win; any other name is the title) and
- * return the screen to draw over it and the best survival to show.
- */
-export function stageShot(name, world) {
-  if (name === 'day') return stageDay(world);
-  if (name === 'gather') return stageGather(world);
-  if (name === 'night') return stageNight(world);
-  if (name === 'win') return stageWin(world);
-  world.reset();
-  world.setClock(1, 30);
-  world.movePlayer(FIELD.width / 2, FIELD.height / 2 + 40, -Math.PI / 2);
-  return { screen: SCREEN_TITLE, best: 3 };
-}
-
-// Keep the starter's SCREEN_OVER export used by main.js for the end scene name.
-export { SCREEN_OVER };
